@@ -1,0 +1,59 @@
+name: Flowshard Spring Boot native baseline
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: ${{ github.repository == 'Shiva-K-7/spring-boot-flowshard' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out exact public reference source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: spring-projects/spring-boot
+          ref: 4a43eda3ce438866e114a059b9c10b382e47b5c7
+          persist-credentials: false
+      - name: Verify checkout
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = '4a43eda3ce438866e114a059b9c10b382e47b5c7'
+          test "$(git rev-parse 'HEAD^{tree}')" = '2656facc6285915ce86f109f530a2182238be7bf'
+          grep -F 'gradle-9.9.4-bin.zip' gradle/wrapper/gradle-wrapper.properties
+      - name: Free Disk Space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6
+        with:
+          tool-cache: true
+          docker-images: false
+      - name: Set Up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: liberica
+          java-version: '25'
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          cache-provider: basic
+          cache-read-only: true
+          develocity-token-expiry: 4
+      - name: Configure Gradle Properties
+        shell: bash
+        run: |
+          echo 'systemProp.user.name=spring-builds+github' >> "$GRADLE_USER_HOME/gradle.properties"
+          echo 'systemProp.org.gradle.internal.launcher.welcomeMessageEnabled=false' >> "$GRADLE_USER_HOME/gradle.properties"
+          echo 'org.gradle.daemon=false' >> "$GRADLE_USER_HOME/gradle.properties"
+      - name: Record runtime environment
+        shell: bash
+        run: |
+          java -version
+          nproc
+          free -m
+          df -h .
+          docker version --format '{{.Server.Version}}'
+      - name: Native full validation
+        shell: bash
+        run: time ./gradlew build
+      - name: Print JVM Thread Dumps When Cancelled
+        if: ${{ cancelled() }}
+        uses: ./.github/actions/print-jvm-thread-dumps
