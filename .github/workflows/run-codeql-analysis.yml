@@ -1,8 +1,6 @@
 name: "Run CodeQL Analysis"
 on:
   push:
-    paths-ignore:
-      - '.github/workflows/flowshard-spring-boot-baseline.yml'
   pull_request:
   workflow_dispatch:
 permissions: read-all
